@@ -1,0 +1,6 @@
+batch,frames_selected,frames_reviewed,flagged_frames,model_source,decision,example_frame,reason
+test,,,,,,,
+seed,,,,,,,
+r1,,,,,,,
+r2,,,,,,,
+r3,,,,,,,

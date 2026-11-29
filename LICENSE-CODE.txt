@@ -1,0 +1,2 @@
+Giảng viên cần chọn giấy phép cho mã nguồn và notebook của bài thực hành
+trước khi phát hành.

@@ -1,0 +1,1 @@
+# Python 3.12. Các script trên laptop chỉ dùng thư viện chuẩn.

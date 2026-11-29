@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 19 · Duyệt nhãn</title>
+<style>
+:root{color-scheme:light;font:16px system-ui,sans-serif;color:#182834;background:#f2f5f6}
+*{box-sizing:border-box}
+body{max-width:1320px;margin:0 auto;padding:1.25rem}
+h1{margin:0 0 .8rem;font-size:1.5rem}
+nav,.toolbar,.actions{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+nav{justify-content:space-between;gap:.75rem;margin-bottom:.75rem}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number]{border:1px solid #8d9ea7;border-radius:.35rem;background:#fff;padding:.32rem .5rem}
+button:not(:disabled),select:not(:disabled){cursor:pointer}
+button:disabled,select:disabled,input:disabled{opacity:.55}
+button[aria-pressed=true]{background:#d6eaf1;border-color:#29708b}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #17617d;outline-offset:2px}
+#save{background:#155671;color:#fff;border-color:#155671;font-weight:600}
+#reviewed{margin:0 .2rem 0 .35rem;vertical-align:middle}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(14rem,17rem);gap:1rem;align-items:start}
+.stage{position:relative;aspect-ratio:8/5;max-height:68vh;margin-top:.55rem;background:#101519}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+fieldset{min-width:0;margin:0;padding:.75rem;border:1px solid #a1b0b8;border-radius:.45rem;background:#fff}
+legend{padding:0 .3rem;font-weight:600}
+.field{display:grid;gap:.2rem;margin-bottom:.65rem}
+.coords{display:grid;grid-template-columns:1fr 1fr;gap:0 .5rem}
+.coords input{width:100%;min-width:0}
+.hint,#draftStatus,#progress{color:#405562;font-size:.9rem}
+p{margin:.5rem 0}
+#feedback:empty,#warning:empty{display:none}
+#warning{color:#8b390d}
+@media(max-width:780px){
+  body{padding:.75rem}
+  .workspace{grid-template-columns:minmax(0,1fr)}
+}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Day 19 · Duyệt nhãn</h1>
+<noscript>Bật JavaScript trong trình duyệt rồi mở lại tệp HTML của lô.</noscript>
+<p id="startup" role="status"></p>
+<main id="editor" hidden>
+  <nav aria-label="Duyệt frame và lưu nhãn">
+    <div class="toolbar">
+      <strong id="batchName"></strong>
+      <button id="previous" type="button" title="Mũi tên trái">Trước</button>
+      <select id="frames" aria-label="Frame"></select>
+      <button id="next" type="button" title="Mũi tên phải">Sau</button>
+      <label><input id="reviewed" type="checkbox"> Đã duyệt</label>
+    </div>
+    <div class="toolbar">
+      <input id="xmlFile" type="file" accept=".xml,application/xml,text/xml" hidden>
+      <button id="open" type="button">Mở XML</button>
+      <button id="save" type="button">Tải XML</button>
+    </div>
+  </nav>
+  <p id="progress"></p>
+  <div class="workspace">
+    <section aria-label="Ảnh và công cụ">
+      <div class="toolbar">
+        <button id="zoomIn" type="button" aria-label="Phóng to" title="Phóng to (+)">+</button>
+        <button id="zoomOut" type="button" aria-label="Thu nhỏ" title="Thu nhỏ (-)">−</button>
+        <button id="fit" type="button">Toàn ảnh</button>
+        <button id="pan" type="button" aria-pressed="false">Kéo ảnh</button>
+        <button id="toggle" type="button" aria-pressed="false">Ẩn box</button>
+        <button id="draw" type="button" aria-pressed="false">Vẽ box</button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="view" tabindex="0" aria-label="Ảnh và các box" aria-describedby="canvasHint"></canvas>
+      </div>
+      <p id="canvasHint" class="hint">Bấm để chọn box. Kéo vùng trống để vẽ. Kéo trong box để di chuyển. Kéo góc box đã chọn để đổi kích thước. Dùng nút Vẽ box để vẽ chồng lên box khác.</p>
+      <p class="hint">Dùng ← hoặc → để đổi frame và + hoặc − để zoom. Hiện box rồi dùng Delete để xóa box đã chọn. Dùng Ctrl+Z hoặc ⌘Z để hoàn tác.</p>
+    </section>
+    <fieldset>
+      <legend>Chỉnh box</legend>
+      <label class="field">Box <select id="boxes"></select></label>
+      <label class="field">Lớp <select id="label"></select></label>
+      <div class="coords">
+        <label class="field">x trái <input id="x1" type="number" step="any"></label>
+        <label class="field">y trên <input id="y1" type="number" step="any"></label>
+        <label class="field">x phải <input id="x2" type="number" step="any"></label>
+        <label class="field">y dưới <input id="y2" type="number" step="any"></label>
+      </div>
+      <div class="actions">
+        <button id="apply" type="button">Áp dụng tọa độ</button>
+        <button id="remove" type="button">Xóa box</button>
+        <button id="undo" type="button">Hoàn tác</button>
+      </div>
+      <p id="warning" role="status"></p>
+    </fieldset>
+  </div>
+  <p id="draftStatus" role="status"></p>
+  <p id="feedback" role="status"></p>
+</main>
+<script type="application/json" id="dataset">/*__DAY19_DATA__*/null</script>
+<script>
+"use strict";
+
+const el = id => document.getElementById(id);
+const canvas = el("view");
+const ctx = canvas.getContext("2d");
+const coordKeys = ["x1", "y1", "x2", "y2"];
+const minimumHeight = 16;
+const history = [];
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+let data, draftKey, checkpoint, unexported = false;
+let frameIndex, frame, image, selected = -1, visible = true, mode = "edit", drag = null;
+let zoom = 1, offsetX = 0, offsetY = 0, width = 0, height = 0, ratio = 1;
+
+const scale = () => zoom * Math.min(width / frame.width, height / frame.height);
+const allBoxes = () => data.frames.map(item => item.boxes);
+const allReviews = () => data.frames.map(item => item.reviewed);
+const snapshot = (boxes = allBoxes(), reviewed = allReviews()) => JSON.stringify({boxes, reviewed});
+
+function clipBox(box, item) {
+  if (!box || !data.classes.includes(box.label) ||
+      !coordKeys.every(key => Number.isFinite(box[key]))) return null;
+  const {label, x1, y1, x2, y2} = box;
+  const clipped = {
+    label,
+    x1: clamp(x1, 0, item.width), y1: clamp(y1, 0, item.height),
+    x2: clamp(x2, 0, item.width), y2: clamp(y2, 0, item.height)
+  };
+  return clipped.x1 < clipped.x2 && clipped.y1 < clipped.y2 ? clipped : null;
+}
+
+function loadData(raw) {
+  data = JSON.parse(raw);
+  if (!data || typeof data.batch !== "string" || !data.batch ||
+      !Array.isArray(data.classes) || !data.classes.length ||
+      !Array.isArray(data.frames) || !data.frames.length) throw new Error();
+  const names = new Set();
+  for (const item of data.frames) {
+    if (!item || typeof item.name !== "string" || !item.name || names.has(item.name) ||
+        !Number.isInteger(item.width) || item.width <= 0 ||
+        !Number.isInteger(item.height) || item.height <= 0 ||
+        typeof item.image !== "string" || !item.image.startsWith("data:image/jpeg;base64,") ||
+        !Array.isArray(item.boxes)) throw new Error();
+    names.add(item.name);
+    item.boxes = item.boxes.map(box => clipBox(box, item));
+    if (item.boxes.includes(null)) throw new Error();
+    item.reviewed = false;
+  }
+  data.frames.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+}
+
+function guardExit(event) {
+  event.preventDefault();
+  event.returnValue = "";
+}
+
+function trackExport(current) {
+  const pending = current !== checkpoint;
+  if (pending === unexported) return;
+  unexported = pending;
+  if (pending) window.addEventListener("beforeunload", guardExit);
+  else window.removeEventListener("beforeunload", guardExit);
+}
+
+function draftStatus(storage, prefix = "") {
+  const pending = unexported ? " Còn thay đổi chưa tải XML." : "";
+  el("draftStatus").textContent = prefix + (
+    storage ? "Dấu đã duyệt được lưu trong nháp của trình duyệt." :
+      "Trình duyệt không lưu được nháp. Tải XML để giữ nhãn và dấu đã duyệt."
+  ) + pending;
+}
+
+function restoreDraft(raw) {
+  // Scope the draft to the exact embedded batch, including its pre-labels.
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
+  draftKey = "day19:" + data.batch + ":" + raw.length + ":" + (hash >>> 0);
+  checkpoint = snapshot();
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey));
+    if (saved && Array.isArray(saved.boxes) && saved.boxes.length === data.frames.length &&
+        Array.isArray(saved.reviewed) && typeof saved.checkpoint === "string") {
+      const boxes = saved.boxes.map((row, i) => Array.isArray(row) ?
+        row.map(box => clipBox(box, data.frames[i])) : [null]);
+      if (!boxes.some(row => row.includes(null))) {
+        data.frames.forEach((item, i) => {
+          item.boxes = boxes[i];
+          item.reviewed = saved.reviewed[i] === true;
+        });
+        const lastExport = JSON.parse(saved.checkpoint);
+        checkpoint = Array.isArray(lastExport) ? snapshot(lastExport, boxes.map(() => false)) : saved.checkpoint;
+        trackExport(snapshot());
+        draftStatus(true, "Đã mở nháp. ");
+        return;
+      }
+    }
+    draftStatus(true);
+  } catch (_) {
+    draftStatus(false);
+  }
+}
+
+function saveDraft() {
+  const boxes = allBoxes();
+  trackExport(snapshot());
+  try {
+    localStorage.setItem(draftKey, JSON.stringify({
+      boxes, checkpoint, reviewed: allReviews()
+    }));
+    draftStatus(true);
+  } catch (_) {
+    draftStatus(false);
+  }
+}
+
+function constrainPan() {
+  const s = scale(), w = frame.width * s, h = frame.height * s;
+  offsetX = w <= width ? (width - w) / 2 : clamp(offsetX, width - w, 0);
+  offsetY = h <= height ? (height - h) / 2 : clamp(offsetY, height - h, 0);
+}
+
+const isShort = box => box.y2 - box.y1 < minimumHeight - 1e-9;
+function iou(a, b) {
+  const width = Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1));
+  const height = Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+  const overlap = width * height;
+  const area = box => (box.x2 - box.x1) * (box.y2 - box.y1);
+  return overlap / (area(a) + area(b) - overlap);
+}
+const screenPoint = event => {
+  const rect = canvas.getBoundingClientRect();
+  return [event.clientX - rect.left, event.clientY - rect.top];
+};
+const imagePoint = ([x, y]) => [(x - offsetX) / scale(), (y - offsetY) / scale()];
+const corners = box => [
+  ["x1", "y1"], ["x2", "y1"], ["x1", "y2"], ["x2", "y2"]
+].map(([x, y]) => ({x, y, sx: offsetX + box[x] * scale(), sy: offsetY + box[y] * scale()}));
+
+function paintBox(box, active, handles) {
+  const s = scale();
+  const x = offsetX + box.x1 * s, y = offsetY + box.y1 * s;
+  const w = (box.x2 - box.x1) * s, h = (box.y2 - box.y1) * s;
+  const color = active ? "#ffe46b" : isShort(box) ? "#ffad75" : "#6df5e2";
+  ctx.strokeStyle = "#13252d";
+  ctx.lineWidth = active ? 4 : 3;
+  ctx.strokeRect(x, y, w, h);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = active ? 2 : 1.5;
+  ctx.setLineDash(isShort(box) ? [4, 3] : []);
+  ctx.strokeRect(x, y, w, h);
+  ctx.setLineDash([]);
+  const tagWidth = ctx.measureText(box.label).width + 8;
+  const tagX = clamp(x, 0, Math.max(0, width - tagWidth));
+  const tagY = y >= 18 ? y - 18 : clamp(y, 0, Math.max(0, height - 18));
+  ctx.fillStyle = "#13252d";
+  ctx.fillRect(tagX, tagY, tagWidth, 18);
+  ctx.fillStyle = color;
+  ctx.fillText(box.label, tagX + 4, tagY + 13);
+  if (handles) {
+    corners(box).forEach(({sx, sy}) => {
+      ctx.fillRect(sx - 4, sy - 4, 8, 8);
+      ctx.strokeStyle = "#13252d";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx - 4, sy - 4, 8, 8);
+    });
+  }
+}
+
+function paint(preview = null, omit = -1) {
+  const s = scale();
+  if (!s) return;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  if (image.complete && image.naturalWidth) {
+    ctx.drawImage(image, offsetX, offsetY, frame.width * s, frame.height * s);
+  }
+  ctx.font = "13px system-ui, sans-serif";
+  if (visible) {
+    frame.boxes.forEach((box, i) => {
+      if (i !== selected && i !== omit) paintBox(box, false, false);
+    });
+    if (selected !== omit && frame.boxes[selected]) paintBox(frame.boxes[selected], true, true);
+  }
+  if (preview) paintBox(preview, true, false);
+}
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  width = rect.width;
+  height = rect.height;
+  ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  constrainPan();
+  paint();
+}
+
+function setZoom(target, sx = width / 2, sy = height / 2) {
+  if (drag || !scale()) return;
+  const [x, y] = imagePoint([sx, sy]);
+  zoom = clamp(target, 1, 16);
+  offsetX = sx - x * scale();
+  offsetY = sy - y * scale();
+  constrainPan();
+  paint();
+}
+
+function choose(index) {
+  selected = index;
+  const box = frame.boxes[index];
+  el("boxes").replaceChildren(new Option(frame.boxes.length ? "Chọn box" : "Chưa có box", "-1"));
+  frame.boxes.forEach((item, i) => {
+    el("boxes").add(new Option((i + 1) + " · " + item.label, i));
+  });
+  el("boxes").value = String(index);
+  if (box) el("label").value = box.label;
+  coordKeys.forEach(key => {
+    el(key).value = box ? box[key] : "";
+    el(key).disabled = !box;
+  });
+  el("remove").disabled = !box || !visible;
+  el("apply").disabled = !box;
+  el("undo").disabled = !history.length;
+  const shortCount = frame.boxes.filter(isShort).length;
+  const warnings = [];
+  if (shortCount) warnings.push("Có " + shortCount + " box cao dưới 16 px.");
+  if (frame.boxes.some((item, i) => frame.boxes.slice(0, i).some(other => iou(item, other) > 0.90))) {
+    warnings.push("Có box trùng hoặc gần trùng (IoU > 0,90).");
+  }
+  el("warning").textContent = warnings.join(" ");
+  paint();
+}
+
+function reviewStatus() {
+  const reviewed = data.frames.filter(item => item.reviewed).length;
+  const firstPending = data.frames.findIndex(item => !item.reviewed);
+  const prefix = firstPending < 0 ? data.frames.length : firstPending;
+  el("reviewed").checked = frame.reviewed;
+  data.frames.forEach((item, i) => {
+    el("frames").options[i].textContent = item.name + (item.reviewed ? " · Đã duyệt" : "");
+  });
+  el("progress").textContent = "Đã duyệt " + reviewed + "/" + data.frames.length + " frame." +
+    (reviewed > prefix ? " Duyệt tiếp " + data.frames[prefix].name + " để đủ thứ tự ID." : "");
+}
+
+function show(index) {
+  frameIndex = clamp(index, 0, data.frames.length - 1);
+  frame = data.frames[frameIndex];
+  el("frames").value = String(frameIndex);
+  el("previous").disabled = frameIndex === 0;
+  el("next").disabled = frameIndex === data.frames.length - 1;
+  el("stage").style.aspectRatio = frame.width + " / " + frame.height;
+  zoom = 1;
+  drag = null;
+  const nextImage = new Image();
+  image = nextImage;
+  nextImage.onload = () => { if (image === nextImage) paint(); };
+  nextImage.onerror = () => {
+    if (image === nextImage) feedback("Không mở được ảnh. Tạo lại lô bằng lệnh batch.");
+  };
+  feedback("");
+  nextImage.src = frame.image;
+  reviewStatus();
+  choose(-1);
+  resizeCanvas();
+}
+
+function feedback(text) {
+  el("feedback").textContent = text;
+}
+
+function remember() {
+  history.push({frameIndex, selected, boxes: frame.boxes.slice(), reviewed: frame.reviewed});
+  if (history.length > 80) history.shift();
+}
+
+function updateBox(proposed, index) {
+  const box = clipBox(proposed, frame);
+  if (!box) {
+    feedback("Tọa độ tạo box rỗng hoặc không hợp lệ. Kéo lại hoặc kiểm tra bốn tọa độ.");
+    paint();
+    return;
+  }
+  if (index === -1 || JSON.stringify(box) !== JSON.stringify(frame.boxes[index])) {
+    remember();
+    if (index === -1) index = frame.boxes.push(box) - 1;
+    else frame.boxes[index] = box;
+    frame.reviewed = false;
+    reviewStatus();
+    saveDraft();
+  }
+  choose(index);
+  feedback(coordKeys.some(key => box[key] !== proposed[key]) ?
+    "Đã giới hạn tọa độ theo biên ảnh." : "");
+}
+
+function removeBox() {
+  if (!visible || selected < 0) return;
+  remember();
+  frame.boxes.splice(selected, 1);
+  frame.reviewed = false;
+  reviewStatus();
+  choose(-1);
+  feedback("");
+  saveDraft();
+}
+
+function undo() {
+  const state = history.pop();
+  if (!state) return;
+  data.frames[state.frameIndex].boxes = state.boxes;
+  data.frames[state.frameIndex].reviewed = state.reviewed;
+  if (frameIndex !== state.frameIndex) show(state.frameIndex);
+  else reviewStatus();
+  choose(state.selected);
+  feedback("Đã hoàn tác chỉnh sửa box.");
+  saveDraft();
+}
+
+function smallestBoxAt([x, y]) {
+  let index = -1, smallest = Infinity;
+  frame.boxes.forEach((box, i) => {
+    const area = (box.x2 - box.x1) * (box.y2 - box.y1);
+    if (box.x1 <= x && x <= box.x2 && box.y1 <= y && y <= box.y2 && area <= smallest) {
+      smallest = area;
+      index = i;
+    }
+  });
+  return index;
+}
+
+function changeMode(target) {
+  mode = mode === target ? "edit" : target;
+  el("pan").setAttribute("aria-pressed", String(mode === "pan"));
+  el("draw").setAttribute("aria-pressed", String(mode === "draw"));
+  canvas.style.cursor = mode === "pan" ? "grab" : "";
+}
+
+function pointerDown(event) {
+  if (drag || event.button !== 0) return;
+  const start = screenPoint(event);
+  const at = imagePoint(start);
+  const [x, y] = at;
+  const inside = x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
+  if (mode !== "pan" && (!visible || !inside)) return;
+  event.preventDefault();
+  canvas.focus({preventScroll: true});
+  const handle = visible && mode === "edit" && frame.boxes[selected] ?
+    corners(frame.boxes[selected]).find(({sx, sy}) => Math.hypot(sx - start[0], sy - start[1]) <= 7) : null;
+  const index = handle ? selected : mode === "edit" ? smallestBoxAt(at) : -1;
+  drag = {id: event.pointerId, mode, start, at, index, handle, offsetX, offsetY};
+  canvas.setPointerCapture(event.pointerId);
+}
+
+function draggedBox(dragState, point) {
+  const [x, y] = imagePoint(point);
+  const [ax, ay] = dragState.at;
+  const box = frame.boxes[dragState.index];
+  if (!box) {
+    return clipBox({
+      label: el("label").value,
+      x1: Math.round(Math.min(x, ax)), y1: Math.round(Math.min(y, ay)),
+      x2: Math.round(Math.max(x, ax)), y2: Math.round(Math.max(y, ay))
+    }, frame);
+  }
+  const dx = Math.round(x - ax), dy = Math.round(y - ay);
+  if (dragState.handle) {
+    const {x: xKey, y: yKey} = dragState.handle;
+    const minWidth = Math.min(1, box.x2 - box.x1);
+    const minHeight = Math.min(1, box.y2 - box.y1);
+    return {
+      ...box,
+      [xKey]: xKey === "x1" ? clamp(box.x1 + dx, 0, box.x2 - minWidth) :
+        clamp(box.x2 + dx, box.x1 + minWidth, frame.width),
+      [yKey]: yKey === "y1" ? clamp(box.y1 + dy, 0, box.y2 - minHeight) :
+        clamp(box.y2 + dy, box.y1 + minHeight, frame.height)
+    };
+  }
+  const tx = clamp(dx, -box.x1, frame.width - box.x2);
+  const ty = clamp(dy, -box.y1, frame.height - box.y2);
+  return {...box, x1: box.x1 + tx, y1: box.y1 + ty, x2: box.x2 + tx, y2: box.y2 + ty};
+}
+
+function pointerMove(event) {
+  if (!drag || drag.id !== event.pointerId) return;
+  const point = screenPoint(event);
+  const dx = point[0] - drag.start[0], dy = point[1] - drag.start[1];
+  if (drag.mode === "pan") {
+    offsetX = drag.offsetX + dx;
+    offsetY = drag.offsetY + dy;
+    constrainPan();
+    paint();
+  } else if (Math.hypot(dx, dy) >= 4) {
+    paint(draggedBox(drag, point), drag.index);
+  } else paint();
+}
+
+function pointerUp(event) {
+  if (!drag || drag.id !== event.pointerId) return;
+  const state = drag;
+  drag = null;
+  const point = screenPoint(event);
+  const distance = Math.hypot(point[0] - state.start[0], point[1] - state.start[1]);
+  if (state.mode === "pan") paint();
+  else if (distance < 4) {
+    if (state.mode === "edit") choose(state.index);
+    else paint();
+  } else {
+    const box = draggedBox(state, point);
+    if (box) updateBox(box, state.index);
+    else {
+      feedback("Box rỗng. Kéo lại trong vùng ảnh.");
+      paint();
+    }
+  }
+}
+
+function cancelPointer(event) {
+  if (drag && drag.id === event.pointerId) {
+    drag = null;
+    paint();
+  }
+}
+
+function readXML(text) {
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  const root = doc.documentElement;
+  const nodes = Array.from(root.children);
+  const version = nodes.find(node => node.tagName === "version");
+  if (doc.doctype || root.tagName !== "annotations" || root.querySelector("parsererror") ||
+      nodes.some(node => !["version", "meta", "image"].includes(node.tagName)) ||
+      !version || version.textContent.trim() !== "1.1") {
+    throw new Error("Tệp XML không đúng định dạng. Chọn tệp CVAT for images 1.1 của lô.");
+  }
+  const byName = new Map(data.frames.map((item, i) => [item.name, i]));
+  const result = new Array(data.frames.length).fill(null);
+  const reviews = new Array(data.frames.length).fill(false);
+  let clippedCount = 0;
+  for (const node of nodes) {
+    if (node.tagName !== "image") continue;
+    const name = node.getAttribute("name");
+    const index = byName.get(name);
+    if (index === undefined || result[index] !== null) {
+      throw new Error("Tên frame bị trùng hoặc nằm ngoài lô. Chọn tệp XML của lô đang mở.");
+    }
+    const item = data.frames[index];
+    if (Number(node.getAttribute("width")) !== item.width ||
+        Number(node.getAttribute("height")) !== item.height) {
+      throw new Error("Kích thước của " + name + " không khớp. Xuất lại XML từ đúng lô.");
+    }
+    const tick = node.getAttribute("reviewed");
+    if (tick !== null && tick !== "0" && tick !== "1") {
+      throw new Error("Dấu duyệt không hợp lệ ở " + name + ". Xuất lại XML của lô.");
+    }
+    const clippedBefore = clippedCount;
+    result[index] = Array.from(node.children, child => {
+      if (child.tagName !== "box" || Number(child.getAttribute("rotation")) !== 0) {
+        throw new Error("Chỉ mở được bounding box thẳng. Kiểm tra nhãn ở " + name + " rồi xuất lại XML.");
+      }
+      const [x1, y1, x2, y2] = ["xtl", "ytl", "xbr", "ybr"].map(key => {
+        const raw = child.getAttribute(key);
+        return raw && raw.trim() ? Number(raw) : NaN;
+      });
+      const proposed = {label: child.getAttribute("label"), x1, y1, x2, y2};
+      const box = clipBox(proposed, item);
+      if (!box) {
+        throw new Error("Box ở " + name + " có lớp hoặc tọa độ sai. Sửa box rồi xuất lại XML.");
+      }
+      if (coordKeys.some(key => proposed[key] !== box[key])) clippedCount++;
+      return box;
+    });
+    reviews[index] = tick === "1" && clippedBefore === clippedCount;
+  }
+  if (result.includes(null)) {
+    throw new Error("XML thiếu frame. Chọn bản XML đủ frame, kể cả frame không có box.");
+  }
+  return {result, reviews, clippedCount};
+}
+
+async function openXML() {
+  const input = el("xmlFile");
+  const file = input.files[0];
+  input.value = "";
+  if (!file) return;
+  let parsed;
+  try {
+    parsed = readXML(await file.text());
+  } catch (error) {
+    feedback(error instanceof DOMException ?
+      "Không đọc được tệp. Chọn lại tệp XML của lô." : error.message);
+    return;
+  }
+  const {result, reviews, clippedCount} = parsed;
+  const imported = snapshot(result, reviews);
+  if (unexported && imported !== snapshot() &&
+      !window.confirm("Mở XML sẽ thay nhãn đang sửa. Tiếp tục?")) return;
+  data.frames.forEach((item, i) => {
+    item.reviewed = reviews[i];
+    item.boxes = result[i];
+  });
+  history.length = 0;
+  if (clippedCount === 0) checkpoint = imported;
+  saveDraft();
+  show(0);
+  feedback(clippedCount ? "Đã mở XML và giới hạn " + clippedCount +
+    " box theo biên ảnh. Tải lại XML sau khi kiểm tra." : "Đã mở XML.");
+}
+
+function exportXML() {
+  const doc = document.implementation.createDocument("", "annotations", null);
+  function add(parent, tag, attrs = {}, text = "") {
+    const node = parent.appendChild(doc.createElement(tag));
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    if (text) node.textContent = text;
+    return node;
+  }
+  const root = doc.documentElement;
+  add(root, "version", {}, "1.1");
+  const task = add(add(root, "meta"), "task");
+  add(task, "name", {}, data.batch);
+  add(task, "size", {}, String(data.frames.length));
+  add(task, "mode", {}, "annotation");
+  const labels = add(task, "labels");
+  for (const name of data.classes) {
+    const label = add(labels, "label");
+    add(label, "name", {}, name);
+    add(label, "type", {}, "rectangle");
+    add(label, "attributes");
+  }
+  data.frames.forEach(({name, width, height, boxes, reviewed}, id) => {
+    const img = add(root, "image", {id, name, width, height, reviewed: reviewed ? "1" : "0"});
+    boxes.forEach(({label, x1, y1, x2, y2}) =>
+      add(img, "box", {label, xtl: x1, ytl: y1, xbr: x2, ybr: y2, occluded: 0, z_order: 0}));
+  });
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(doc) + "\n";
+  const url = URL.createObjectURL(new Blob([xml], {type: "application/xml;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = data.batch + ".xml";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  checkpoint = snapshot();
+  saveDraft();
+  feedback("Đã yêu cầu tải " + data.batch + ".xml. Kiểm tra tệp trong thư mục tải xuống.");
+}
+
+function bindControls() {
+  el("previous").onclick = () => show(frameIndex - 1);
+  el("next").onclick = () => show(frameIndex + 1);
+  el("frames").onchange = () => show(Number(el("frames").value));
+  el("boxes").onchange = () => {
+    choose(Number(el("boxes").value));
+    canvas.focus({preventScroll: true});
+  };
+  el("reviewed").onchange = () => {
+    frame.reviewed = el("reviewed").checked;
+    reviewStatus();
+    saveDraft();
+  };
+  el("toggle").onclick = () => {
+    visible = !visible;
+    el("toggle").textContent = visible ? "Ẩn box" : "Hiện box";
+    el("toggle").setAttribute("aria-pressed", String(!visible));
+    el("draw").disabled = !visible;
+    if (!visible && mode === "draw") changeMode("draw");
+    el("remove").disabled = !visible || selected < 0;
+    paint();
+  };
+  el("zoomIn").onclick = () => setZoom(zoom * 1.25);
+  el("zoomOut").onclick = () => setZoom(zoom / 1.25);
+  el("fit").onclick = () => setZoom(1);
+  el("pan").onclick = () => changeMode("pan");
+  el("draw").onclick = () => changeMode("draw");
+  el("apply").onclick = () => updateBox({
+    label: el("label").value,
+    x1: el("x1").valueAsNumber, y1: el("y1").valueAsNumber,
+    x2: el("x2").valueAsNumber, y2: el("y2").valueAsNumber
+  }, selected);
+  el("label").onchange = () => {
+    if (selected >= 0) updateBox({...frame.boxes[selected], label: el("label").value}, selected);
+  };
+  el("remove").onclick = removeBox;
+  el("undo").onclick = undo;
+  el("open").onclick = () => el("xmlFile").click();
+  el("xmlFile").onchange = openXML;
+  el("save").onclick = exportXML;
+  canvas.onpointerdown = pointerDown;
+  canvas.onpointermove = pointerMove;
+  canvas.onpointerup = pointerUp;
+  canvas.onpointercancel = cancelPointer;
+  canvas.onlostpointercapture = cancelPointer;
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    if (event.deltaY) setZoom(zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15), ...screenPoint(event));
+  }, {passive: false});
+
+  document.addEventListener("keydown", event => {
+    if (drag || event.target.matches("input:not([type=checkbox]),textarea,select,[contenteditable]")) return;
+    const key = event.key;
+    if (event.ctrlKey || event.metaKey) {
+      if (event.shiftKey || event.altKey || key.toLowerCase() !== "z") return;
+      undo();
+    } else if (event.altKey) return;
+    else if (key === "ArrowLeft" && frameIndex > 0) show(frameIndex - 1);
+    else if (key === "ArrowRight" && frameIndex < data.frames.length - 1) show(frameIndex + 1);
+    else if (key === "+" || key === "=") setZoom(zoom * 1.25);
+    else if (key === "-") setZoom(zoom / 1.25);
+    else if (key === "Delete" || key === "Backspace") removeBox();
+    else return;
+    event.preventDefault();
+  });
+}
+
+function start() {
+  const raw = el("dataset").textContent;
+  try {
+    loadData(raw);
+  } catch (_) {
+    el("startup").textContent = "Chưa có dữ liệu lô hợp lệ. Chạy lệnh batch trong hướng dẫn rồi mở tệp HTML của lô trong out/.";
+    return;
+  }
+  if (!ctx) {
+    el("startup").textContent = "Trình duyệt không hiển thị được ảnh. Thử mở tệp HTML bằng trình duyệt khác.";
+    return;
+  }
+  restoreDraft(raw);
+  el("batchName").textContent = data.batch;
+  data.frames.forEach((item, i) => {
+    el("frames").add(new Option(item.name + (item.reviewed ? " · Đã duyệt" : ""), i));
+  });
+  data.classes.forEach(label => el("label").add(new Option(label)));
+  bindControls();
+  el("editor").hidden = false;
+  show(0);
+  new ResizeObserver(resizeCanvas).observe(canvas);
+}
+start();
+</script>
+</body>
+</html>
