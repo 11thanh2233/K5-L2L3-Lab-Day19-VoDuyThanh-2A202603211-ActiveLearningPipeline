@@ -14,12 +14,12 @@ Lấy bộ cài từ trang chính thức của Python hoặc Git trước giờ 
 
 Các lệnh tiếp theo dùng `py -3.12` trên Windows và `python3` trên macOS. Nếu lệnh khác trong bảng báo đúng Python 3.12, dùng lệnh đó thay ở mọi bước. Với Python 3.11, dùng `py -3.11` hoặc lệnh đã kiểm tra báo 3.11. 
 
-**Clone.** Sao chép URL repo lớp từ LMS, rồi thay toàn bộ chữ `URL_REPO_LOP` trong lệnh. Các lệnh dưới đây lưu thư mục `day19` vào Downloads.
+**Clone.** URL repo lớp: https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day19-ActiveLearning-Pipeline.git. Các lệnh dưới đây lưu thư mục `day19` vào Downloads.
 
 | Windows PowerShell | macOS Terminal |
 |---|---|
 | `cd "$HOME/Downloads"` | `cd "$HOME/Downloads"` |
-| `git clone "URL_REPO_LOP" day19` | `git clone "URL_REPO_LOP" day19` |
+| `git clone "https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day19-ActiveLearning-Pipeline.git" day19` | `git clone "https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day19-ActiveLearning-Pipeline.git" day19` |
 | `cd day19` | `cd day19` |
 | `Get-ChildItem` | `ls` |
 
