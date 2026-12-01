@@ -1,21 +1,20 @@
-# Rubric Day 19 · 100 điểm
+# Rubric · 100 điểm
 
-Cùng tiêu chí cho HTML, CVAT, Colab và replay. Điểm dựa vào bằng chứng, chất lượng nhãn và cách đọc kết quả. Giá trị precision, recall, miss rate và mức tăng giữa model không tính điểm.
+Giá trị mAP cao hay thấp **không** tính điểm. Điểm dựa trên chất lượng nhãn, quy trình đúng và khả năng đọc kết quả.
 
-| Mục | Điểm | Bằng chứng |
+| Mục | Điểm | Bằng chứng và cách chấm |
 |---|---:|---|
-| Split | 10 | 6 điểm cho bốn danh sách đúng vai trò, đủ ảnh và tách theo recording. 2 điểm cho `summary.json` khớp danh sách. 2 điểm cho hai số cặp trong báo cáo và giải thích leakage |
-| Test | 25 | 7 điểm cho XML test chốt, SHA-256 và QC khớp. 3 điểm theo số frame duyệt trên 30. 10 điểm cho chất lượng nhãn qua xem ảnh. 5 điểm cho số đã duyệt, quyết định QC và ví dụ theo ID |
-| Seed | 15 | 2 điểm cho XML và QC khớp. 3 điểm theo số frame duyệt trên 18. 6 điểm cho chất lượng nhãn qua xem ảnh. 4 điểm cho quyết định, lý do QC và số frame đủ điều kiện train/validation |
-| R1 | 20 | 6 điểm chọn mẫu, 9 điểm nhãn, 5 điểm QC và liên kết train |
-| R2 | 20 | 6 điểm chọn mẫu, 9 điểm nhãn, 5 điểm QC và liên kết train |
-| Báo cáo | 10 | Mỗi model có đủ dòng hợp lệ trên cùng test đã chốt được 1 điểm. Dòng replay cần khớp kết quả tính lại từ cache và test đã nộp. Dòng Colab được kiểm định dạng và test. Thêm 1 điểm nếu đủ ba model hợp lệ và nguồn M0/R1, M1/R2 nhất quán. 6 điểm cho báo cáo một trang có số frame, nguồn, precision/recall, một lỗi theo ID và lý do dừng |
+| Bộ test | 25 | 5: đủ 30 ảnh, SHA-256 khớp. 5: commit chốt test có trước mọi kết quả (xem lịch sử git). 15: chất lượng nhãn (lớp, đủ vật, box sát, ngưỡng 16 px) |
+| Vòng 0 | 15 | 3: danh sách chọn hợp lệ và có lý do. 12: chất lượng nhãn |
+| Vòng 1 | 15 | 3: dùng đúng ảnh model chọn. 9: chất lượng nhãn, có sửa pre-label thật. 3: commit riêng và số liệu chỉnh sửa |
+| Vòng 2 | 15 | Như vòng 1 |
+| Kết quả từng phase | 10 | `results/` có baseline, round0, round1, round2 đo trên cùng một test; bảng `summary.md`; `models/final.pt` |
+| Báo cáo | 15 | 5: so sánh theo lớp bằng số liệu. 5: lỗi cụ thể theo ID và giả thuyết. 5: nhận xét về active learning và giới hạn của phép đo |
+| Repo | 5 | Public, mở được, lịch sử commit theo phase, không có thông tin cá nhân hay token, giữ giấy phép dữ liệu |
 | **Tổng** | **100** | |
 
-## Mỗi vòng R1 và R2
+Vòng 3 tự chọn, không cộng điểm.
 
-- **Chọn mẫu (6).** 4 điểm khi `picked.txt` hợp lệ, gồm ảnh pool mới và giữ 3 giây trong cùng recording, kể cả với vòng trước. 2 điểm theo số đã chọn trên ngân sách vòng.
-- **Nhãn (9).** 3 điểm cho XML khớp phần đầu đã duyệt và QC. 3 điểm theo số đã duyệt trên ngân sách vòng. 3 điểm cho chất lượng nhãn qua xem ảnh.
-- **QC và liên kết train (5).** 2 điểm cho dòng CSV khớp lô, QC và điều kiện train. 3 điểm cho lý do quyết định, nguồn model và số frame đủ điều kiện train trong báo cáo. Điểm liên kết dựa vào bằng chứng của chính vòng đó.
+**Bị trừ nặng:** sửa test sau khi thấy kết quả, dùng ảnh test để train, sửa tay số liệu trong `results/`, nộp nhãn của người khác. Mục liên quan nhận 0 điểm.
 
-Điểm theo số frame dùng tỷ lệ đã hoàn thành, làm tròn xuống ở từng mục. Frame đã duyệt có bằng chứng QC vẫn được tính tỷ lệ duyệt khi lô cần Rework hoặc Hold. Ngân sách vòng là 16 hoặc 12 nếu TA thông báo trước cho cả lớp. Điểm chất lượng dựa trên lớp đúng, đủ box, box sát phần nhìn thấy và đúng ngưỡng. TA xem một số frame trong mỗi lô, rồi mở rộng nếu thấy lỗi lặp. Vòng 3 tự chọn, 0 điểm.
+Làm dở vẫn được chấm theo phần đã có.

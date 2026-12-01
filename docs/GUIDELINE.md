@@ -1,29 +1,72 @@
 # Guideline gán nhãn
 
-| Lớp | Vật cần gán |
+Đọc hết trang này **trước khi gán ảnh đầu tiên**. Áp dụng giống nhau cho bộ test và mọi vòng train. Nếu đổi cách hiểu giữa chừng, model sẽ học một kiểu còn test chấm theo kiểu khác.
+
+## 1. Ba lớp
+
+| Lớp | Gán | Không gán |
+|---|---|---|
+| `car` | Xe con chở người: sedan, hatchback, SUV, crossover, minivan, **pickup** (kể cả có giá nóc hoặc thùng chở đồ), taxi, xe cảnh sát, van chở người có cửa kính dọc thân | Xe golf, xe máy, ATV |
+| `truck` | Xe chở hàng hoặc chuyên dụng: xe tải thùng kín hoặc thùng hở, đầu kéo (có hoặc không có thùng), box truck, van giao hàng thân kín không cửa kính bên, pickup đã lắp thùng chuyên dụng cao hơn cabin, xe rác, xe cứu hỏa, xe bồn | Xe buýt, rơ-moóc đứng riêng |
+| `pedestrian` | Người đang đứng, đi, chạy hoặc ngồi ở ngoài xe: trên vỉa hè, lòng đường, vạch qua đường. Người đang **dắt** xe đạp. Người đẩy xe nôi | Người ngồi trong xe, người đang đạp xe hoặc đi xe máy, tượng, người trên biển quảng cáo |
+
+**Bỏ hẳn:** xe buýt, xe đạp, xe máy, đèn giao thông, biển báo, rơ-moóc, và nắp capo của xe đang ghi hình (dải sát đáy ảnh có chữ màu xanh).
+
+## 2. Cách vẽ box
+
+1. Một vật, một box. Không gộp hai xe vào một box.
+2. Box ôm sát **phần nhìn thấy**. Không đoán phần bị che. Không tính bóng đổ.
+3. Tính cả gương, cản và bánh xe nếu nhìn thấy. Bỏ anten.
+4. Vật bị cắt ở mép ảnh: box dừng đúng ở mép.
+5. **Ngưỡng kích thước:** chỉ gán khi box cao từ **16 px** trên ảnh gốc 480 × 300. Thấp hơn thì bỏ. Editor tô màu cam box thấp hơn ngưỡng.
+6. Độ sát mong muốn: mỗi cạnh lệch không quá khoảng 2 px. Phóng to trước khi kéo góc. Với vật cao 20 px, lệch 3 px đã làm IoU giảm rõ.
+
+## 3. Trường hợp khó
+
+| Tình huống | Cách xử lý |
 |---|---|
-| `car` (0) | Xe chở người như sedan, SUV, minivan và pickup. Tính cả xe đỗ nếu nhìn đủ rõ |
-| `truck` (1) | Xe tải thân lớn chở hàng, có thùng hoặc thân xe chuyên chở dễ nhận ra |
-| `pedestrian` (2) | Người đi bộ đang đứng hoặc di chuyển, kể cả trên vỉa hè |
+| **Bị che một phần** | Còn nhận ra lớp thì gán, box chỉ ôm phần thấy |
+| **Bị che gần hết** (chỉ thấy một mảng nóc, một bánh) | Bỏ nếu không chắc đó là vật gì nếu chỉ nhìn ảnh này |
+| **Vật bị cột đèn hoặc cây chia đôi** | Một box bao cả hai phần nhìn thấy |
+| **Dãy xe đỗ chồng nhau** | Gán từng xe còn phân biệt được và cao ≥ 16 px. Phần xa hòa thành một khối thì bỏ khối đó |
+| **Xe đỗ, xe làn ngược chiều, xe trong bãi** | Vẫn gán. Lớp không phụ thuộc xe có chạy hay không |
+| **Xe cắt ở mép ảnh** | Gán nếu còn nhận ra lớp. Mảnh nhỏ không rõ thì bỏ |
+| **Xe kéo rơ-moóc** | Box chỉ ôm xe kéo. Rơ-moóc không gán, kể cả khi nó to hơn xe |
+| **Rơ-moóc che xe kéo** (nhìn từ sau chỉ thấy khung lưới, thùng kéo) | Không gán rơ-moóc. Chỉ gán xe kéo nếu thấy đủ để nhận ra lớp |
+| **Xe được chở trên xe khác** | Chỉ gán xe chở (`truck`) |
+| **Pickup hay truck?** | Thùng thấp chuẩn của pickup, kể cả có giá → `car`. Thùng chuyên dụng, hộp dụng cụ cao, thùng kín lắp thêm → `truck` |
+| **Van** | Có kính dọc thân hoặc kiểu gia đình → `car`. Thân kín chở hàng → `truck`. Chỉ thấy đuôi, không rõ → `car` |
+| **Xe buýt, xe shuttle cỡ lớn** | Bỏ. Không đổi thành `truck` |
+| **Xe quá xa** | Chỉ xét chiều cao ≥ 16 px. Đạt ngưỡng nhưng chỉ là chấm tối không rõ hình xe → bỏ |
+| **Ngược sáng, bóng râm đậm** | Phóng to. Gán nếu thấy rõ hình dạng hoặc cặp đèn hậu đủ để biết là xe |
+| **Ảnh phản chiếu trên kính lái** (hình mờ giữa phía dưới ảnh) | Bỏ |
+| **Bóng phản chiếu trên capo hoặc cửa kính** | Bỏ |
+| **Người sau cột, sau xe** | Gán phần thấy nếu thấy được thân người, không chỉ một bàn chân |
+| **Nhóm người đi sát nhau** | Mỗi người một box nếu tách được. Box được phép chồng nhau |
+| **Người đứng cạnh xe đạp** | Đứng hoặc dắt → `pedestrian`. Đang ngồi trên yên → bỏ |
+| **Người mang đồ, balo, dù** | Box ôm người và đồ mang sát người. Dù che đầu thì không kéo box theo mép dù |
+| **Ảnh không có vật nào** | Không vẽ gì, vẫn đánh dấu **Đã duyệt** |
+| **Ảnh gần như giống nhau** (xe đứng chờ đèn đỏ) | Gán đầy đủ và **nhất quán** giữa các ảnh |
 
-Bỏ bus, xe đạp, người đang đạp xe, đèn giao thông, rơ-moóc kéo theo và phần xe ghi hình nằm sát đáy ảnh. Nếu thiếu quy tắc để xác định lớp, ghi ID để hỏi TA.
+Gặp ca không có trong bảng: chọn một cách, ghi ID ảnh và quyết định vào mục "Quy ước tôi tự thêm" trong `REPORT.md`, rồi áp dụng cách đó cho mọi ảnh sau.
 
-## Bounding box
+## 4. Kiểm trước khi xuất XML
 
-- Vẽ một box cho mỗi vật. Ôm sát phần thật sự nhìn thấy. Bỏ bóng đổ và nền thừa.
-- Với vật bị che, dùng phần còn nhìn thấy. Với vật cắt biên, clip box vào ảnh. Chỉ gán khi vẫn nhận ra lớp.
-- Đo ở ảnh gốc. Chiều cao sau clip phải từ **16 px**. Ví dụ giả, box từ `y = 284` đến mép `y = 300` cao 16 px và đủ ngưỡng.
-- Nếu ảnh đã duyệt có 0 vật đạt quy tắc, giữ ảnh đó trong XML. Thêm box bị thiếu, xóa box thừa, sửa lớp và siết box lỏng.
+Với mỗi ảnh:
 
-## QC hai tầng
+1. Bấm **Ẩn box**, nhìn ảnh từ trái sang phải để tìm vật bị sót. Chú ý vùng xa, mép ảnh và bóng râm.
+2. Hiện box, kiểm lớp từng box.
+3. Phóng to, kiểm bốn cạnh.
+4. Xóa box trùng.
+5. Đánh dấu **Đã duyệt**.
 
-1. **Tự động.** Chạy `lab.py qc`. Script kiểm ID lô, phần đầu đã duyệt, kích thước ảnh, lớp, box xoay, tọa độ, biên và chiều cao. QC gắn cờ box trùng hoặc gần trùng khi IoU > 0,90, kể cả khác lớp. Xem ảnh để quyết định cách sửa cặp box.
-2. **Bằng mắt.** Duyệt lại mọi ảnh bị cờ. Dùng các ID được in trong dòng `Xem lại các frame:` để rà mẫu đầu, giữa và cuối trong phần còn lại. Rà ảnh gốc, thử ẩn box để tìm vật bỏ sót, rồi bật box để kiểm lớp và biên. Nếu thấy lỗi lặp, mở rộng lượt rà.
+## 5. Khi sửa pre-label (từ vòng 1)
 
-| Quyết định | Dùng khi |
-|---|---|
-| Release | QC tự động đạt và lượt rà bằng mắt đã đạt. Phần đã duyệt đủ điều kiện train nếu thuộc seed hoặc vòng AL |
-| Rework | Có lỗi thấy được. Sửa, xuất lại XML và chạy lại cả hai tầng QC |
-| Hold | Thiếu quy tắc hoặc ảnh thiếu thông tin để kết luận. Ghi ID, lý do và hỏi TA |
+Pre-label do chính model của bạn đoán. Nó sai theo cách model đang sai:
 
-Ghi số ảnh đã duyệt, số ảnh có lỗi, quyết định và một ID minh họa trong `submission/BATCHES.csv`.
+- **Sót vật:** lỗi dễ bỏ qua nhất khi chỉ nhìn các box có sẵn. Luôn ẩn box rà một lượt.
+- **Box thừa** trên phản chiếu, biển báo, xe buýt, rơ-moóc.
+- **Sai lớp** giữa `car` và `truck`.
+- **Box lỏng** hoặc hai box trên một vật.
+
+Bấm "Đã duyệt" mà không sửa gì sẽ dạy model lặp lại lỗi của nó.

@@ -1,5 +1,0 @@
-[
-  {"name": "car", "color": "#2563EB", "type": "rectangle", "attributes": []},
-  {"name": "truck", "color": "#D97706", "type": "rectangle", "attributes": []},
-  {"name": "pedestrian", "color": "#0F766E", "type": "rectangle", "attributes": []}
-]

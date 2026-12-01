@@ -1,12 +1,13 @@
 /out/
-.venv/
-venv/
 __pycache__/
-.pytest_cache/
+*.py[cod]
+.venv/
 .ipynb_checkpoints/
 .DS_Store
-*.py[cod]
-*.zip
-!/data/reference.zip
 .env
 .env.*
+# Weight từng vòng giữ ở máy. Chỉ commit models/final.pt
+results/*/model.pt
+*.pt
+!models/final.pt
+*_results.zip
