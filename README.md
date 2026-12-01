@@ -17,7 +17,7 @@ Sau cùng bạn có: một model, một tập dữ liệu đã gán, một bộ 
 - Python 3.10 trở lên và trình duyệt trên laptop. Phần laptop không cần cài thêm thư viện.
 - Tài khoản GitHub và Google Colab (GPU T4).
 
-Trên Windows thay `python3` bằng `py`.
+Trên Windows thay `python3` bằng `py`. Giữ nguyên `~/Downloads/...` trong các lệnh `al.py`; nếu trình duyệt lưu tệp ở chỗ khác thì thay bằng đường dẫn thật.
 
 ## Bước 0 · Tạo repo của bạn (20 phút)
 
@@ -29,12 +29,24 @@ Trên Windows thay `python3` bằng `py`.
 git init -b main
 ```
 
+Đặt bí danh và email noreply **trước commit đầu tiên**, để email cá nhân không xuất hiện trên repo public. Email noreply của bạn nằm ở GitHub → **Settings → Emails**. Thay hai giá trị mẫu:
+
 ```bash
-git add -A && git commit -m "Kit Day 19"
+git config user.name "BI_DANH"
+git config user.email "ID+TEN_TAI_KHOAN@users.noreply.github.com"
+git var GIT_AUTHOR_IDENT
+```
+
+Dòng cuối phải hiện đúng bí danh và email noreply.
+
+```bash
+git add -A
+git commit -m "Kit Day 19"
 ```
 
 ```bash
-git remote add origin https://github.com/TEN_TAI_KHOAN/TEN_REPO.git && git push -u origin main
+git remote add origin https://github.com/TEN_TAI_KHOAN/TEN_REPO.git
+git push -u origin main
 ```
 
 4. Đọc [guideline gán nhãn](docs/GUIDELINE.md).
@@ -56,7 +68,9 @@ python3 tools/al.py import test ~/Downloads/test.xml
 ```
 
 ```bash
-git add labels/test.xml labels/test.sha256 && git commit -m "Chot bo test" && git push
+git add labels/test.xml labels/test.sha256
+git commit -m "Chot bo test"
+git push
 ```
 
 Commit này phải có **trước** mọi kết quả model. Sau khi đã có kết quả thì không sửa test nữa.
@@ -82,7 +96,9 @@ python3 tools/al.py import round0 ~/Downloads/round0.xml
 ```
 
 ```bash
-git add selections labels && git commit -m "Nhan vong 0" && git push
+git add selections labels
+git commit -m "Nhan vong 0"
+git push
 ```
 
 ## Bước 3 · Train trên Colab (10 phút)
@@ -112,7 +128,9 @@ python3 tools/al.py import round1 ~/Downloads/round1.xml
 ```
 
 ```bash
-git add labels selections prelabels results && git commit -m "Vong 1" && git push
+git add labels selections prelabels results
+git commit -m "Vong 1"
+git push
 ```
 
 Trên Colab đặt `ROUND = "round1"`, chạy lại, tải ZIP và `unpack`.
@@ -149,7 +167,9 @@ python3 tools/al.py check
 ```
 
 ```bash
-git add -A && git commit -m "Nop bai Day 19" && git push
+git add -A
+git commit -m "Nop bai Day 19"
+git push
 ```
 
 4. Mở repo ở cửa sổ ẩn danh để chắc chắn là public, rồi nộp URL trên LMS. Xem [SUBMISSION.md](SUBMISSION.md) và [RUBRIC.md](RUBRIC.md).

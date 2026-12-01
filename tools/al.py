@@ -250,9 +250,9 @@ def main():
         elif args.command == "batch":
             make_batch(args.name)
         elif args.command == "import":
-            import_labels(args.name, args.xml, args.partial)
+            import_labels(args.name, args.xml.expanduser(), args.partial)
         elif args.command == "unpack":
-            unpack(args.zip)
+            unpack(args.zip.expanduser())
         elif args.command == "summary":
             summary()
         else:
