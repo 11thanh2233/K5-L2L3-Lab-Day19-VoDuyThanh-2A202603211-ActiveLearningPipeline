@@ -19,7 +19,7 @@
 3. Tính cả gương, cản và bánh xe nếu nhìn thấy. Bỏ anten.
 4. Vật bị cắt ở mép ảnh: box dừng đúng ở mép.
 5. **Ngưỡng kích thước:** chỉ gán khi box cao từ **16 px** trên ảnh gốc 480 × 300. Thấp hơn thì bỏ. Editor tô màu cam box thấp hơn ngưỡng.
-6. Độ sát mong muốn: mỗi cạnh lệch không quá khoảng 2 px. Phóng to trước khi kéo góc. Với vật cao 20 px, lệch 3 px đã làm IoU giảm rõ.
+6. Phóng to để kéo cạnh box sát mép vật, lệch khoảng 2 px trở xuống. IoU (Intersection over Union) là diện tích phần giao chia cho diện tích phần hợp của hai box. Vật càng nhỏ, lệch vài pixel càng ảnh hưởng đến IoU.
 
 ## 3. Trường hợp khó
 
@@ -48,25 +48,29 @@
 | **Ảnh không có vật nào** | Không vẽ gì, vẫn đánh dấu **Đã duyệt** |
 | **Ảnh gần như giống nhau** (xe đứng chờ đèn đỏ) | Gán đầy đủ và **nhất quán** giữa các ảnh |
 
-Gặp ca không có trong bảng: chọn một cách, ghi ID ảnh và quyết định vào mục "Quy ước tôi tự thêm" trong `REPORT.md`, rồi áp dụng cách đó cho mọi ảnh sau.
+Với trường hợp ngoài bảng, ghi ID ảnh và quyết định vào mục **Quy ước tôi tự thêm khi gán nhãn** trong [báo cáo](../REPORT.md). Áp dụng cùng cách cho các ảnh tương tự.
 
-## 4. Kiểm trước khi xuất XML
+## 4. Gán, kiểm và xuất XML
 
-Với mỗi ảnh:
+Trong editor, kéo ở vùng trống để tạo box. Dùng **Vẽ box** để vẽ chồng lên box khác. Chọn box rồi dùng mục **Lớp** hoặc kéo góc để chỉnh. Dùng **+** để phóng to và **−** để thu nhỏ.
+
+Với mỗi ảnh, làm theo các bước sau.
 
 1. Bấm **Ẩn box**, nhìn ảnh từ trái sang phải để tìm vật bị sót. Chú ý vùng xa, mép ảnh và bóng râm.
 2. Hiện box, kiểm lớp từng box.
 3. Phóng to, kiểm bốn cạnh.
 4. Xóa box trùng.
-5. Đánh dấu **Đã duyệt**.
+5. Đánh dấu **Đã duyệt**. Nếu chỉnh box sau khi duyệt, kiểm lại ảnh và đánh dấu lần nữa.
+
+Kiểm bộ đếm ảnh đã duyệt trước khi bấm **Tải XML**. Bộ test cần đủ 30 ảnh đã duyệt. Một ảnh có thể không có vật nào cần gán nhưng cả bộ test phải có ít nhất một box hợp lệ. Khi chạy lại `batch`, trang gán nhãn giữ dấu **Đã duyệt** của các ảnh đã import. Để tiếp tục phần đã tải XML nhưng chưa import, dùng **Mở XML** trong đúng lô và chọn bản XML mới nhất.
 
 ## 5. Khi sửa pre-label (từ vòng 1)
 
-Pre-label do chính model của bạn đoán. Nó sai theo cách model đang sai:
+Pre-label là các box do model của bạn gợi ý. Một ảnh được chọn có thể có 0 box gợi ý. Vẫn kiểm cả ảnh, vẽ box cho vật đạt tiêu chí và đánh dấu **Đã duyệt**. Với ảnh đã có box, soát các lỗi sau.
 
 - **Sót vật:** lỗi dễ bỏ qua nhất khi chỉ nhìn các box có sẵn. Luôn ẩn box rà một lượt.
 - **Box thừa** trên phản chiếu, biển báo, xe buýt, rơ-moóc.
 - **Sai lớp** giữa `car` và `truck`.
 - **Box lỏng** hoặc hai box trên một vật.
 
-Bấm "Đã duyệt" mà không sửa gì sẽ dạy model lặp lại lỗi của nó.
+Giữ các box đúng và sửa các box sai trước khi đánh dấu **Đã duyệt**. Sau khi import, dùng tệp `labels/roundN.edits.json` để báo cáo số box giữ nguyên, chỉnh, đổi lớp, thêm và xóa.
