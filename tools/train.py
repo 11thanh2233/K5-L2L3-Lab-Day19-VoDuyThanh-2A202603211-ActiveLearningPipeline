@@ -2,6 +2,7 @@
 import argparse
 import csv
 import gc
+import hashlib
 import json
 import shutil
 import zipfile
@@ -14,9 +15,10 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 from ultralytics import YOLO
 from ultralytics.models.yolo.detect import DetectionTrainer
 
-from core import (BUDGET, CLASSES, HEIGHT, MIN_CONF, MIN_HEIGHT, ROOT, ROUNDS, WIDTH, Box, evaluate,
+from core import (BUDGET, CLASSES, HEIGHT, MIN_CONF, MIN_HEIGHT, ROOT, ROUNDS, WIDTH, Box, LabError, evaluate, file_sha256,
                   frozen_test, image_path, load_frames, load_labels, read_ids, select_uncertain,
                   split_names, uncertainty, write_text, xml_text, yolo_text)
+from results import EVALUATION_FILES
 
 # Giữ nguyên cấu hình giữa các vòng để chênh lệch đến từ dữ liệu.
 # freeze=23: chỉ train đầu phát hiện. Vài chục ảnh chưa đủ để train sâu hơn.
@@ -104,8 +106,11 @@ def save_evaluation(directory, predictions, truth, digest, extra):
              for n in sorted(predictions) for b in predictions[n] if b.conf >= MIN_CONF]
     write_text(directory / "test_predictions.csv", "\n".join(rows) + "\n")
     preview(predictions, truth, directory / "preview.jpg")
-    print(f"mAP50 {metrics['map50']:.3f} · precision {metrics['precision'] or 0:.3f} · "
-          f"recall {metrics['recall']:.3f}")
+    summary = []
+    for key in ("map50", "precision", "recall"):
+        value = metrics[key]
+        summary.append(f"{key} {value:.3f}" if value is not None else f"{key} —")
+    print(" · ".join(summary))
     return metrics
 
 
@@ -121,17 +126,21 @@ def baseline(weights, imgsz):
 
 
 def build_dataset(round_name):
-    labels, sources = {}, {}
+    labels, sources, label_hashes = {}, {}, {}
     for name in ROUNDS[:ROUNDS.index(round_name) + 1]:
         path = ROOT / "labels" / f"{name}.xml"
         if not path.is_file():
             raise SystemExit(f"Thiếu labels/{name}.xml. Import, commit và push trước.")
-        current = load_labels(path)
+        raw = path.read_bytes()
+        current = load_labels(path, raw=raw)
         labels.update(current)
         sources[name] = len(current)
+        label_hashes[name] = hashlib.sha256(raw).hexdigest()
     test = set(split_names("test"))
     if test & set(labels):
         raise SystemExit("Nhãn train chứa ảnh test.")
+    if not any(labels.values()):
+        raise LabError("Chưa có box train nào. Gán nhãn ảnh train rồi nhập lại XML.")
     directory = ROOT / "out/dataset"
     shutil.rmtree(directory, ignore_errors=True)
     (directory / "images").mkdir(parents=True)
@@ -144,7 +153,7 @@ def build_dataset(round_name):
     # Ultralytics bắt buộc có khóa val. val=False nên không dùng để chọn model, test không bị đụng đến.
     write_text(directory / "data.yaml", f"path: {directory.as_posix()}\ntrain: train.txt\nval: train.txt\n"
                "names:\n" + "".join(f"  {i}: {c}\n" for i, c in enumerate(CLASSES)))
-    return directory, labels, sources
+    return directory, labels, sources, label_hashes
 
 
 def thumbnail(name, cache={}):
@@ -186,7 +195,7 @@ def select_next(model, round_name, labeled, imgsz):
 def train_round(round_name, weights, config=None):
     config = dict(CONFIG, **(config or {}))
     truth, digest = frozen_test()
-    directory, labels, sources = build_dataset(round_name)
+    directory, labels, sources, label_hashes = build_dataset(round_name)
     project = ROOT / "out/runs"
     shutil.rmtree(project / round_name, ignore_errors=True)
     # Mỗi vòng train lại từ weight COCO trên toàn bộ nhãn đã có.
@@ -199,15 +208,18 @@ def train_round(round_name, weights, config=None):
     best = YOLO(str(last))
     predictions = predict(best, sorted(truth), EVAL_CONF, config["imgsz"], dict(enumerate(CLASSES)))
     result_dir = ROOT / "results" / round_name
+    result_dir.mkdir(parents=True, exist_ok=True)
+    model_path = result_dir / "model.pt"
+    shutil.copy(last, model_path)
     save_evaluation(result_dir, predictions, truth, digest,
                     {"train_images": len(labels), "images_per_round": sources,
-                     "weights": Path(weights).name, "config": config})
-    shutil.copy(last, result_dir / "model.pt")
-    files = [p for p in result_dir.iterdir() if p.is_file()]
+                     "weights": Path(weights).name, "config": config,
+                     "model_sha256": file_sha256(model_path), "train_labels_sha256": label_hashes})
+    files = [result_dir / name for name in EVALUATION_FILES] + [model_path]
     if round_name != ROUNDS[-1]:
         nxt = select_next(best, round_name, set(labels), config["imgsz"])
-        files = [p for p in result_dir.iterdir() if p.is_file()]
-        files += [ROOT / "selections" / f"{nxt}.txt", ROOT / "prelabels" / f"{nxt}.xml"]
+        files += [result_dir / "scores.csv", ROOT / "selections" / f"{nxt}.txt",
+                  ROOT / "prelabels" / f"{nxt}.xml"]
     return files
 
 
@@ -224,7 +236,7 @@ def run(round_name, weights="yolo26n.pt", config=None):
     files = []
     if round_name == "round0":
         baseline(weights, (config or {}).get("imgsz", CONFIG["imgsz"]))
-        files += list((ROOT / "results/baseline").iterdir())
+        files += [ROOT / "results/baseline" / name for name in EVALUATION_FILES]
     files += train_round(round_name, weights, config)
     target = pack(round_name, files)
     print("Kết quả:", target)
@@ -237,4 +249,7 @@ if __name__ == "__main__":
     parser.add_argument("--weights", default="yolo26n.pt", help="yolo26n.pt hoặc yolo26s.pt")
     parser.add_argument("--epochs", type=int)
     args = parser.parse_args()
-    run(args.round, args.weights, {"epochs": args.epochs} if args.epochs else None)
+    try:
+        run(args.round, args.weights, {"epochs": args.epochs} if args.epochs else None)
+    except LabError as error:
+        raise SystemExit(f"Lỗi. {error}") from None

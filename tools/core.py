@@ -1,6 +1,7 @@
 """Phần dùng chung. Chỉ dùng thư viện chuẩn để chạy được trên laptop."""
 import csv
 import hashlib
+import math
 import xml.etree.ElementTree as ET
 from collections import namedtuple
 from pathlib import Path
@@ -23,9 +24,47 @@ class LabError(Exception):
 
 
 def load_frames(root=ROOT):
-    with open(root / "data/frames.csv", encoding="utf-8-sig", newline="") as stream:
-        return {row["frame"]: (row["recording"], float(row["t_s"]), row["split"])
-                for row in csv.DictReader(stream)}
+    source = "data/frames.csv"
+    required = ("frame", "recording", "t_s", "split")
+    frames = {}
+    with open(root / source, encoding="utf-8-sig", newline="") as stream:
+        rows = csv.reader(stream, strict=True)
+        try:
+            header = next(rows, [])
+            missing = [column for column in required if column not in header]
+            if missing:
+                raise LabError(f"{source} · dòng 1: thiếu cột {', '.join(missing)}.")
+            if len(header) != len(set(header)):
+                raise LabError(f"{source} · dòng 1: có tên cột trùng.")
+            columns = [header.index(column) for column in required]
+            for row in rows:
+                if not row:
+                    continue
+                location = f"{source} · dòng {rows.line_num}"
+                if len(row) != len(header):
+                    raise LabError(f"{location}: số ô không khớp số cột.")
+                name, recording, time, split = (row[index] for index in columns)
+                if not name or name in (".", "..") or any(char in name for char in "/\\:\r\n"):
+                    raise LabError(f"{location}: cột frame phải là tên tệp ảnh.")
+                if name in frames:
+                    raise LabError(f"{location}: cột frame trùng tên {name}.")
+                if not recording.strip():
+                    raise LabError(f"{location}: cột recording đang trống.")
+                if split not in ("test", "pool"):
+                    raise LabError(f"{location}: cột split phải là test hoặc pool.")
+                try:
+                    seconds = float(time)
+                except ValueError:
+                    seconds = math.nan
+                if "_" in time or not math.isfinite(seconds) or seconds < 0:
+                    raise LabError(f"{location}: cột t_s phải là số hữu hạn không âm.")
+                frames[name] = (recording, seconds, split)
+        except (csv.Error, UnicodeError):
+            line = max(1, rows.line_num)
+            raise LabError(f"{source} · dòng {line}: CSV hoặc mã hóa UTF-8 không hợp lệ.") from None
+    if not frames:
+        raise LabError(f"{source} · dòng 2: chưa có dữ liệu ảnh.")
+    return frames
 
 
 def split_names(split, root=ROOT):
@@ -51,15 +90,23 @@ def too_close(frames, name, others, gap=MIN_GAP):
     return any(frames[o][0] == recording and abs(frames[o][1] - time) < gap for o in others)
 
 
-def read_xml(path):
+def read_xml(path, *, raw=None):
     """CVAT for images 1.1 -> {tên ảnh: (đã duyệt, [Box])}."""
     try:
-        root = ET.fromstring(Path(path).read_text(encoding="utf-8-sig"))
+        source = Path(path).read_bytes() if raw is None else raw
+        root = ET.fromstring(source.decode("utf-8-sig"))
+        if root.tag != "annotations" or root.findtext("version") != "1.1":
+            raise ValueError("Sai định dạng CVAT for images 1.1.")
         result = {}
         for image in root.findall("image"):
+            name = image.get("name")
+            if not name or name in result or (image.get("width"), image.get("height")) != (str(WIDTH), str(HEIGHT)):
+                raise ValueError("Tên hoặc kích thước ảnh không hợp lệ.")
+            if image.get("reviewed") not in (None, "0", "1"):
+                raise ValueError("Sai trạng thái duyệt.")
             boxes = [Box(b.get("label"), *(float(b.get(k)) for k in ("xtl", "ytl", "xbr", "ybr")))
                      for b in image.findall("box")]
-            result[image.get("name")] = (image.get("reviewed") != "0", boxes)
+            result[name] = (image.get("reviewed") != "0", boxes)
         return result
     except (ET.ParseError, TypeError, ValueError, UnicodeError):
         raise LabError(f"{Path(path).name} không phải XML hợp lệ. Tải lại từ editor.") from None
@@ -79,8 +126,8 @@ def xml_text(labels):
     return ET.tostring(root, encoding="unicode") + "\n"
 
 
-def load_labels(path):
-    return {name: boxes for name, (_, boxes) in read_xml(path).items()}
+def load_labels(path, *, raw=None):
+    return {name: boxes for name, (_, boxes) in read_xml(path, raw=raw).items()}
 
 
 def box_errors(boxes):
@@ -124,7 +171,16 @@ def frozen_test(root=ROOT):
     digest = file_sha256(labels)
     if digest != seal.read_text(encoding="utf-8").strip():
         raise LabError("labels/test.xml đã bị sửa sau khi chốt. Khôi phục bản đã commit.")
-    return load_labels(labels), digest
+    truth = load_labels(labels)
+    if set(truth) != set(split_names("test", root)):
+        raise LabError("labels/test.xml phải chứa đúng danh sách 30 ảnh test.")
+    if not any(truth.values()):
+        raise LabError("Bộ test cần ít nhất một box hợp lệ trong 30 ảnh.")
+    for name, boxes in truth.items():
+        errors = box_errors(boxes)
+        if errors:
+            raise LabError(f"labels/test.xml · {name}: {errors[0]}")
+    return truth, digest
 
 
 def average_precision(hits, total):

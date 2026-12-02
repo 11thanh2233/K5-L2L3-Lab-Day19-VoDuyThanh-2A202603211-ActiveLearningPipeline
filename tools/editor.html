@@ -142,7 +142,7 @@ function loadData(raw) {
     names.add(item.name);
     item.boxes = item.boxes.map(box => clipBox(box, item));
     if (item.boxes.includes(null)) throw new Error();
-    item.reviewed = false;
+    item.reviewed = item.reviewed === true;
   }
   data.frames.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
@@ -332,14 +332,11 @@ function choose(index) {
 
 function reviewStatus() {
   const reviewed = data.frames.filter(item => item.reviewed).length;
-  const firstPending = data.frames.findIndex(item => !item.reviewed);
-  const prefix = firstPending < 0 ? data.frames.length : firstPending;
   el("reviewed").checked = frame.reviewed;
   data.frames.forEach((item, i) => {
     el("frames").options[i].textContent = item.name + (item.reviewed ? " · Đã duyệt" : "");
   });
-  el("progress").textContent = "Đã duyệt " + reviewed + "/" + data.frames.length + " frame." +
-    (reviewed > prefix ? " Duyệt tiếp " + data.frames[prefix].name + " để đủ thứ tự ID." : "");
+  el("progress").textContent = "Đã duyệt " + reviewed + "/" + data.frames.length + " ảnh.";
 }
 
 function show(index) {
