@@ -1,10 +1,10 @@
 # Checkpoint Day 19
 
-Các mốc là phút tính từ lúc bắt đầu. Lớp có 35 phút dự phòng cho tải ZIP, chờ GPU hoặc gán nhãn thêm. Xem lệnh và thao tác chi tiết trong [README](README.md).
+Các mốc là phút tính từ lúc bắt đầu. Lớp có 35 phút dự phòng cho tải kết quả train, chờ GPU hoặc gán nhãn thêm. Xem lệnh và thao tác chi tiết trong [README](README.md).
 
 | Mốc | Cần làm xong | Cần hiểu | Dấu hiệu để tự kiểm |
 |---|---|---|---|
-| Phút 20 · Setup | Giải nén kit, tạo repo cá nhân và push kit | Kit chứa đề và dữ liệu. Repo cá nhân lưu các commit của bạn. | `python3 tools/al.py --help` chạy được. GitHub hiện commit đầu tiên trong repo của bạn. |
+| Phút 20 · Setup | Fork repo đề, đặt tên và clone về máy | Repo fork lưu bài làm của bạn. | `git remote -v` trỏ tới repo fork của bạn và `python3 tools/al.py --help` chạy được. |
 | Phút 65 · Chốt test | Gán và duyệt đủ 30 ảnh. Import để tạo mã băm, rồi commit và push | Khóa test trước khi train để các vòng được đo trên cùng một bộ ảnh và nhãn. | `labels/test.xml` và `labels/test.sha256` nằm trong commit chốt test trước khi có kết quả model. |
 | Phút 95 · Vòng 0 | Chọn 20 ảnh từ pool, gán từ đầu, import và push | Chọn ảnh từ nhiều đoạn để tập train đầu có nhiều tình huống hơn. | `selections/round0.txt` có 20 ảnh hợp lệ. `labels/round0.xml` chứa các ảnh đã duyệt. |
 | Phút 105 · Baseline và vòng 0 | Chạy notebook với `ROUND = "round0"`, tải ZIP kết quả và unpack | Baseline là kết quả trước khi train trên nhãn của bạn. | Có `results/baseline/metrics.json` và `results/round0/metrics.json`. Danh sách và nhãn gợi ý vòng 1 đã nằm trong repo trên laptop. |

@@ -4,18 +4,16 @@
 
 ## Tên repo
 
-Tạo repo **private** theo mẫu `K5-L2-DAY19-HoVaTen-MSSV-ActiveLearningPipeline`.
+Đặt tên repo fork **public** theo mẫu `K5-L2-DAY19-HoVaTen-MSSV-ActiveLearningPipeline`.
 
-Thay `HoVaTen` bằng họ tên không dấu, không khoảng trắng và thay `MSSV` bằng mã sinh viên của bạn. Dùng bí danh và email noreply cho commit. Giữ thông tin cá nhân ngoài báo cáo và tệp bài làm.
-
-Chỉ dùng repo public nếu Key Coach xác nhận ngoại lệ và hướng dẫn cách đặt tên bằng bí danh. Với ngoại lệ này, loại họ tên thật, MSSV, token và thông tin cá nhân khỏi tên, nội dung và lịch sử repo trước khi công khai.
+Thay `HoVaTen` bằng họ tên không dấu, không khoảng trắng và thay `MSSV` bằng mã sinh viên của bạn. Dùng bí danh và email noreply cho commit. Giữ token, email cá nhân và thông tin định danh ngoài các tệp bài làm.
 
 ## Repo cần có
 
 | Đường dẫn | Nội dung |
 |---|---|
 | `labels/test.xml`, `labels/test.sha256` | Nhãn của đủ 30 ảnh test và mã băm do lệnh import tạo |
-| `data/test/images/`, `data/pool/images/`, `data/frames.csv` | Dữ liệu từ kit và danh sách ảnh |
+| `data/test/images/`, `data/pool/images/`, `data/frames.csv` | Ảnh và danh sách ảnh từ repo gốc |
 | `selections/round0.txt`, `selections/round1.txt`, `selections/round2.txt` | 20 ảnh đã chọn cho vòng 0 và danh sách ảnh do model chọn cho vòng 1, 2 |
 | `labels/round0.xml`, `labels/round1.xml`, `labels/round2.xml` | Nhãn train đã duyệt |
 | `prelabels/round1.xml`, `prelabels/round2.xml` | Nhãn model gợi ý cho vòng 1, 2 |
@@ -42,7 +40,7 @@ Nếu còn kết quả của vòng đã train, tạo bảng từ các kết qu�
 
 ## Trước khi nộp
 
-1. Chạy `python3 tools/al.py check` (trên Windows dùng `py` hoặc `python`). Công cụ kiểm cấu trúc và tệp của bài đầy đủ. Nếu báo dữ liệu thiếu, sai hoặc không khớp ảnh gốc, lấy lại đúng tệp từ kit Day 19. Coach chấm chất lượng và quy trình theo rubric.
+1. Chạy `python3 tools/al.py check` (trên Windows dùng `py` hoặc `python`). Công cụ kiểm cấu trúc và tệp của bài đầy đủ. Nếu báo dữ liệu thiếu, sai hoặc không khớp ảnh gốc, lấy lại đúng tệp từ repo gốc. Coach chấm chất lượng và quy trình theo rubric.
 2. Kiểm kết quả, commit và push. Xem `git status` để chắc chắn không còn thay đổi chưa lưu. Mở trang GitHub và kiểm tra commit cuối đã xuất hiện.
-3. Với repo public đã được chấp thuận, kiểm tra URL bằng cửa sổ ẩn danh.
+3. Mở URL repo fork trong cửa sổ ẩn danh để kiểm tra.
 4. Nộp URL dạng `https://github.com/<tài khoản>/<repo>` trên LMS và kiểm tra LMS đã ghi nhận. Giữ nguyên bản bài nộp sau hạn.
