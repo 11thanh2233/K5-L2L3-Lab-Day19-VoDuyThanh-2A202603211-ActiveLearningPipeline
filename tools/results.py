@@ -57,7 +57,7 @@ def check_training_labels(path, metrics, labels_dir):
     expected = ROUNDS[:ROUNDS.index(phase) + 1]
     hashes = metrics.get("train_labels_sha256")
     if "train_labels_sha256" not in metrics:
-        raise LabError(f"{name}: thiếu mã băm nhãn train. Dùng kit mới chạy lại {phase}.")
+        raise LabError(f"{name}: thiếu mã băm nhãn train. Cập nhật mã từ repo gốc rồi chạy lại {phase}.")
     if not isinstance(hashes, dict) or set(hashes) != set(expected):
         raise LabError(f"{name}: mã băm nhãn train không đủ các vòng đến {phase}.")
 

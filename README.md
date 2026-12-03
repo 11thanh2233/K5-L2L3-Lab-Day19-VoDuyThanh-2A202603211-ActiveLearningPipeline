@@ -12,7 +12,7 @@ Chốt test → chọn và gán 20 ảnh → train, đo và chọn ảnh cho vò
 
 ## Cần có
 
-- Git 2.28 trở lên để dùng `git init -b main`, Python 3.10 trở lên và một trình duyệt. Các lệnh `tools/al.py` trên laptop chỉ dùng thư viện chuẩn của Python.
+- Git 2.28 trở lên, Python 3.10 trở lên và một trình duyệt. Các lệnh `tools/al.py` trên laptop chỉ dùng thư viện chuẩn của Python.
 - Tài khoản GitHub và Google Colab. Trong Colab, dùng runtime GPU (chẳng hạn T4 nếu có).
 
 Mở Terminal trên macOS/Linux hoặc PowerShell trên Windows. Kiểm tra `git --version` và `python3 --version`. Trên Windows, dùng `py --version` và thay `python3` ở đầu mỗi lệnh bằng `py`. Nếu máy Windows dùng lệnh `python`, kiểm tra bằng `python --version` và dùng `python` cho các lệnh bên dưới.
@@ -21,34 +21,17 @@ Các lệnh import và unpack giả định trình duyệt lưu tệp trong `~/D
 
 Xem [checkpoint và đầu ra từng bước](CHECKPOINTS.md), [quy tắc bài cá nhân](RULES.md) và [rubric 100 điểm](RUBRIC.md).
 
-## Bước 0 · Tạo repo của bạn (20 phút)
+## Bước 0 · Fork repo bài lab (20 phút)
 
-1. Trên GitHub, tạo một repo **private** rỗng theo [mẫu tên repo K5 L2](SUBMISSION.md#tên-repo). Khi tạo, bỏ chọn các tùy chọn khởi tạo README, .gitignore và giấy phép.
-2. Tải **kit Day 19** do lớp phát qua kênh chính thức. Giải nén ZIP vào thư mục riêng và mở terminal ở thư mục chứa README. Chạy lệnh kiểm tra sau và xác nhận phần trợ giúp hiện các lệnh `init`, `batch`, `import`, `unpack`, `summary` và `check`. Dùng kit ZIP để bắt đầu lịch sử Git của riêng bạn.
-
-```bash
-python3 tools/al.py --help
-```
-
-3. Khởi tạo Git. Thay các giá trị mẫu bằng bí danh, email noreply và URL repo của bạn. Lấy email noreply tại GitHub → **Settings → Emails**. Kiểm tra `git var GIT_AUTHOR_IDENT` hiện đúng bí danh và email noreply trước khi commit.
+1. Mở [repo gốc](https://github.com/VinUni-AI20k/K5-L2L3-Lab-Day19-ActiveLearning-Pipeline), bấm **Fork** và chọn tài khoản của bạn. Đặt tên `K5-L2-DAY19-HoVaTen-MSSV-ActiveLearningPipeline` theo [mẫu K5 L2](SUBMISSION.md#tên-repo), rồi bấm **Create fork**. Repo fork sẽ là **public**.
+2. Trong repo vừa fork, chọn **Code → HTTPS** và sao chép URL. Thay URL và `TEN_REPO` trong hai lệnh sau rồi chạy trên máy.
 
 ```bash
-git init -b main
-git config user.name "BI_DANH"
-git config user.email "ID+TEN_TAI_KHOAN@users.noreply.github.com"
-git var GIT_AUTHOR_IDENT
+git clone https://github.com/TEN_TAI_KHOAN/TEN_REPO.git
+cd TEN_REPO
 ```
 
-Sau khi xác nhận danh tính commit, thay URL mẫu rồi chạy các lệnh sau.
-
-```bash
-git add -A
-git commit -m "Kit Day 19"
-git remote add origin https://github.com/TEN_TAI_KHOAN/TEN_REPO.git
-git push -u origin main
-```
-
-4. Đọc [hướng dẫn gán nhãn](docs/GUIDELINE.md) trước khi mở editor.
+Đọc [hướng dẫn gán nhãn](docs/GUIDELINE.md) trước khi sang Bước 1.
 
 ## Bước 1 · Gán và chốt bộ test (45 phút)
 
@@ -95,7 +78,7 @@ git push
 ## Bước 3 · Chạy baseline và train vòng 0 trên Colab (10 phút)
 
 1. Vào Colab → **File → Upload notebook** và chọn `notebooks/Day19_ActiveLearning.ipynb`. Chọn runtime GPU.
-2. **Đưa dữ liệu vào Colab.** Với repo private, chọn **Code → Download ZIP** trên GitHub sau khi push. Giữ `REPO_ZIP = "upload"` rồi chọn ZIP mới tải ở ô lấy nguồn. Dùng ZIP mới sau mỗi lần push. Với repo public đã được Key Coach chấp thuận, đặt `REPO_ZIP = ""`, điền `REPO_URL` và push trước mỗi vòng.
+2. Điền URL HTTPS của repo fork vào `REPO_URL`. Push nhãn trước khi chạy ô lấy nguồn.
 3. Đặt `ROUND = "round0"`. Dùng cùng `WEIGHTS` trong các vòng so sánh. Chạy các ô lần lượt và chờ dòng **Đã hoàn tất**.
 4. **Đưa kết quả về laptop.** Tải `round0_results.zip` ở ô cuối của Colab. Trong terminal ở thư mục repo trên laptop, chạy lệnh sau.
 
@@ -122,7 +105,7 @@ git commit -m "Nhan vong 1"
 git push
 ```
 
-Với repo private, tải ZIP mới của repo như ở bước 3. Đặt `ROUND = "round1"`, chạy các ô theo thứ tự, tải `round1_results.zip` và nhập kết quả vào repo trên laptop.
+Đặt `ROUND = "round1"`, chạy các ô theo thứ tự, tải `round1_results.zip` và nhập kết quả vào repo trên laptop.
 
 ```bash
 python3 tools/al.py unpack ~/Downloads/round1_results.zip --round round1
@@ -143,7 +126,7 @@ git commit -m "Nhan vong 2"
 git push
 ```
 
-Với repo private, tải ZIP mới của repo. Đặt `ROUND = "round2"`, chạy các ô theo thứ tự, tải `round2_results.zip` và nhập kết quả.
+Đặt `ROUND = "round2"`, chạy các ô theo thứ tự, tải `round2_results.zip` và nhập kết quả.
 
 ```bash
 python3 tools/al.py unpack ~/Downloads/round2_results.zip --round round2
@@ -204,9 +187,10 @@ git push
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Colab báo thiếu tệp trong `labels/`, `selections/` hoặc `prelabels/` | Kiểm tra đã commit và push các tệp cần thiết. Với repo private, tải lại **Code → Download ZIP** từ repo của bạn và chọn ZIP mới. Chạy lại từ ô lấy dữ liệu. |
+| Git báo `Author identity unknown` | Trong thư mục repo, chạy `git config user.name "BI_DANH"` và `git config user.email "EMAIL_NOREPLY"` với thông tin của bạn. Lấy email noreply ở GitHub → **Settings → Emails**. |
+| Colab báo thiếu tệp trong `labels/`, `selections/` hoặc `prelabels/` | Kiểm tra đã push lên repo fork và `REPO_URL` trỏ đúng repo đó. Chạy lại ô lấy nguồn. |
 | `test.xml đã bị sửa sau khi chốt` | Khôi phục cả `labels/test.xml` và `labels/test.sha256` từ commit chốt test. Thay `MA_COMMIT_CHOT_TEST` bằng mã commit thật rồi chạy `git restore --source=MA_COMMIT_CHOT_TEST -- labels/test.xml labels/test.sha256`. |
-| ZIP hoặc kết quả báo nhãn train đã thay đổi, hoặc thiếu mã băm nhãn train | Push nhãn hiện tại và dùng kit mới chạy lại từ vòng có nhãn đã sửa hoặc được báo lỗi. Sau mỗi lượt train, tải và unpack ZIP mới. Kiểm tra lại danh sách ảnh vòng kế tiếp trước khi mở trang gán nhãn. |
+| ZIP hoặc kết quả báo nhãn train đã thay đổi, hoặc thiếu mã băm nhãn train | Push nhãn hiện tại rồi chạy lại từ vòng có nhãn đã sửa hoặc được báo lỗi. Sau mỗi lượt train, tải và unpack ZIP mới. Kiểm tra lại danh sách ảnh vòng kế tiếp trước khi mở trang gán nhãn. |
 | Colab hết lượt GPU | Dùng GPU lớp cung cấp nếu có. Trên máy đã có PyTorch, Pillow và Ultralytics tương thích với notebook, có thể chạy `python3 tools/train.py roundN --weights yolo26n.pt`, thay vòng và weight cho đúng. Kết quả ZIP nằm trong `out/`. |
 | Không kịp gán hết một vòng train | Dùng `--partial` khi import và ghi số ảnh đã gán. [Hướng dẫn nộp phần đã hoàn thành](SUBMISSION.md#nộp-phần-đã-hoàn-thành) |
 

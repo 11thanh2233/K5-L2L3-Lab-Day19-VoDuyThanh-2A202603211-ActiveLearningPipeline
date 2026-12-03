@@ -317,32 +317,32 @@ def check_edits(batch, done):
         raise LabError(f"{stats_path.name}: số liệu không khớp nhãn trước và sau khi sửa.")
 
 
-def check_kit_data(test_names, pool):
+def check_data_files(test_names, pool):
     reference = "tools/frame_hashes.json"
     try:
         hashes = json.loads((ROOT / reference).read_text(encoding="utf-8"))
         if not isinstance(hashes, dict):
             raise ValueError("Expected a checksum mapping")
     except (OSError, ValueError):
-        raise LabError(f"{reference} không đọc được. Khôi phục tệp từ kit Day 19.") from None
+        raise LabError(f"{reference} không đọc được. Khôi phục tệp từ repo gốc.") from None
 
     images = {f"data/{split}/images/{name}" for split, names in (("test", test_names), ("pool", pool))
               for name in names}
     if images != hashes.keys():
-        yield f"data/frames.csv và {reference} không khớp danh sách ảnh. Khôi phục cả hai tệp từ kit Day 19."
+        yield f"data/frames.csv và {reference} không khớp danh sách ảnh. Khôi phục cả hai tệp từ repo gốc."
     for name in sorted(images & hashes.keys()):
         path = ROOT / name
         if not path.is_file():
-            yield f"Thiếu {name}. Khôi phục tệp từ kit Day 19."
+            yield f"Thiếu {name}. Khôi phục tệp từ repo gốc."
         elif file_sha256(path) != hashes[name]:
-            yield f"{name} không khớp ảnh gốc. Khôi phục tệp từ kit Day 19."
+            yield f"{name} không khớp ảnh gốc. Khôi phục tệp từ repo gốc."
 
     for name in ("data/ATTRIBUTION.md", "data/LICENSE-UDACITY.txt"):
         path = ROOT / name
         if not path.is_file():
-            yield f"Thiếu {name}. Khôi phục tệp từ kit Day 19."
+            yield f"Thiếu {name}. Khôi phục tệp từ repo gốc."
         elif not path.read_text(encoding="utf-8-sig").strip():
-            yield f"{name} đang trống. Khôi phục tệp từ kit Day 19."
+            yield f"{name} đang trống. Khôi phục tệp từ repo gốc."
 
 
 def check():
@@ -358,7 +358,7 @@ def check():
     frames = load_frames()
     test_names = {name for name, (_, _, split) in frames.items() if split == "test"}
     pool = set(frames) - test_names
-    problems.extend(check_kit_data(test_names, pool))
+    problems.extend(check_data_files(test_names, pool))
     test = verify(frozen_test)
     digest = test[1] if test else None
 

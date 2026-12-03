@@ -5,7 +5,7 @@
 - Dùng cùng [hướng dẫn gán nhãn](docs/GUIDELINE.md) cho test và mọi vòng train. Ảnh không có vật đạt tiêu chí vẫn có thể được duyệt với 0 box. Cả bộ test phải có ít nhất một box hợp lệ.
 - Vòng 0 chọn 20 ảnh từ pool. Ở các vòng sau, dùng nguyên danh sách model chọn. Ghi rõ số ảnh đã duyệt và số ảnh được chọn nếu nộp một vòng chưa hoàn thành.
 - Giữ số liệu do công cụ sinh ra. Giải thích kết quả trong báo cáo, kể cả khi mAP giảm. Dùng cùng bộ test, weight khởi tạo và cấu hình để so sánh các vòng.
-- Bảo vệ thông tin cá nhân, giữ giấy phép và ghi nguồn ảnh. Dùng repo private mặc định.
+- Giữ token và thông tin cá nhân ngoài tệp bài làm. Giữ giấy phép và ghi nguồn ảnh.
 
 ## Nộp đúng hạn
 
